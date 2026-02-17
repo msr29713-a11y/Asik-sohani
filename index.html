@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <title>Asik's Love Story for Sohani ❤️</title>
+    <style>
+        body { margin: 0; overflow: hidden; background: radial-gradient(circle, #1a1a1a, #000); touch-action: none; cursor: crosshair; }
+        #asik-name {
+            position: absolute; color: white; font-family: 'Arial Black', sans-serif;
+            font-size: 20px; text-shadow: 0 0 10px #ff3366; pointer-events: none; transform: translate(-50%, -100%);
+            z-index: 10;
+        }
+        .love-text-popup {
+            position: absolute; color: #ffeb3b; font-family: 'Georgia', serif;
+            font-size: 26px; font-weight: bold; text-shadow: 0 0 15px #ff0000;
+            pointer-events: none; display: none; transform: translate(-50%, -50%) scale(0);
+            white-space: nowrap; animation: popUp 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+            opacity: 0; z-index: 9;
+        }
+        @keyframes popUp { 0% { scale: 0; opacity: 0; } 100% { scale: 1; opacity: 1; } }
+    </style>
+</head>
+<body>
+    <div id="asik-name">Oi Sohani 🥺</div>
+    <canvas id="canvas"></canvas>
+
+    <audio id="crySound" src="https://various-blue-mrubxk2j5y.edgeone.app/Craning%20.mp3" preload="auto"></audio>
+    <audio id="happySound" src="https://friendly-aqua-3tuw6ktk5v.edgeone.app/Happy.mp3" preload="auto"></audio>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const nameLabel = document.getElementById('asik-name');
+        const crySound = document.getElementById('crySound');
+        const happySound = document.getElementById('happySound');
+
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        let mouse = { x: canvas.width / 2, y: canvas.height / 2, active: false };
+        let tears = []; // চোখের জলের কণা
+        let floatingMessages = []; // I love you Sohani মেসেজ
+        let hearts = [];
+
+        // অডিও ভলিউম সেট
+        crySound.volume = 0.2; // হালকা কান্না
+        happySound.volume = 0.3; // হালকা খুশি সুর
+
+        window.addEventListener('mousedown', (e) => { mouse.active = true; mouse.x = e.clientX; mouse.y = e.clientY; });
+        window.addEventListener('mouseup', () => mouse.active = false);
+        window.addEventListener('mousemove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; });
+        
+        window.addEventListener('touchstart', (e) => { mouse.active = true; mouse.x = e.touches[0].clientX; mouse.y = e.touches[0].clientY; });
+        window.addEventListener('touchend', () => mouse.active = false);
+        window.addEventListener('touchmove', (e) => { mouse.x = e.touches[0].clientX; mouse.y = e.touches[0].clientY; });
+
+
+        class TearParticle {
+            constructor(x, y) {
+                this.x = x; this.y = y;
+                this.vx = (Math.random() - 0.5) * 2.5;
+                this.vy = Math.random() * 3 + 2;
+                this.alpha = 1;
+            }
+            update() { this.x += this.vx; this.y += this.vy; this.alpha -= 0.015; }
+            draw() {
+                ctx.globalAlpha = this.alpha;
+                ctx.fillStyle = '#00e5ff'; // টিয়ার কালার
+                ctx.beginPath(); ctx.arc(this.x, this.y, 2.5, 0, Math.PI * 2); ctx.fill();
+                ctx.globalAlpha = 1;
+            }
+        }
+
+        class FloatingMessage {
+            constructor(x, y) {
+                this.x = x; this.y = y;
+                this.vx = (Math.random() - 0.5) * 1.5;
+                this.vy = (Math.random() - 0.5) * 1.5;
+                this.alpha = 1;
+                this.text = "I love you Sohani ❤️🥰";
+                this.size = 20 + Math.random() * 10;
+            }
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.alpha -= 0.01;
+                if (this.alpha <= 0) {
+                    // Remove from DOM if text was created as a div
+                }
+            }
+            draw() {
+                ctx.globalAlpha = this.alpha;
+                ctx.font = `${this.size}px Georgia`;
+                ctx.fillStyle = '#ffeb3b';
+                ctx.shadowColor = '#ff0000';
+                ctx.shadowBlur = 10;
+                ctx.fillText(this.text, this.x, this.y);
+                ctx.globalAlpha = 1;
+                ctx.shadowBlur = 0;
+            }
+        }
+
+        class HeartParticle {
+            constructor(x, y) {
+                this.x = x; this.y = y;
+                this.vx = (Math.random() - 0.5) * 5;
+                this.vy = (Math.random() - 1) * 5;
+                this.alpha = 1;
+                this.size = 20 + Math.random() * 10;
+            }
+            update() { this.x += this.vx; this.y += this.vy; this.alpha -= 0.02; }
+            draw() {
+                ctx.globalAlpha = this.alpha;
+                ctx.font = `${this.size}px Arial`;
+                ctx.fillText("❤️", this.x, this.y);
+                ctx.globalAlpha = 1;
+            }
+        }
+
+        class Asik {
+            constructor() {
+                this.x = canvas.width / 2;
+                this.y = canvas.height / 2;
+                this.walkFrame = 0;
+                this.isHappy = false;
+                this.speed = 0.025; // ধীর গতি
+                this.jumpFrame = 0;
+            }
+
+            update() {
+                let dx = mouse.x - this.x;
+                let dy = mouse.y - this.y;
+                let dist = Math.sqrt(dx*dx + dy*dy);
+
+                if (mouse.active && dist > 35) {
+                    this.isHappy = false;
+                    this.x += dx * this.speed;
+                    this.y += dy * this.speed;
+                    this.walkFrame += 0.08; 
+                    nameLabel.innerText = "Oi Sohani 😭"; // দৌড়ানোর সময় কান্নার ফেস
+                    // কান্না সাউন্ড
+                    if (crySound.paused) crySound.play();
+                    happySound.pause(); happySound.currentTime = 0; // খুশি গান থামাও
+
+                    // চোখের পানি ঝরানো
+                    if(Math.random() > 0.4) {
+                        tears.push(new TearParticle(this.x - 8, this.y - 52));
+                        tears.push(new TearParticle(this.x + 8, this.y - 52));
+                    }
+                } else if (dist <= 35 && mouse.active) {
+                    this.isHappy = true;
+                    // লাফানো অ্যানিমেশন
+                    this.jumpFrame = (this.jumpFrame + 0.1) % (Math.PI * 2); 
+                    nameLabel.innerText = "Asik 😊"; // খুশি ফেস
+                    // খুশি সাউন্ড
+                    if (happySound.paused) happySound.play();
+                    crySound.pause(); crySound.currentTime = 0; // কান্নার গান থামাও
+
+                    // I love you Sohani চারপাশে পপ-আপ
+                    if(Math.random() < 0.1) {
+                         floatingMessages.push(new FloatingMessage(this.x + (Math.random()-0.5)*150, this.y + (Math.random()-0.5)*100));
+                         hearts.push(new HeartParticle(this.x + (Math.random()-0.5)*100, this.y + (Math.random()-0.5)*100));
+                    }
+
+                } else {
+                    this.isHappy = false;
+                    this.walkFrame = 0;
+                    this.jumpFrame = 0;
+                    nameLabel.innerText = "Oi Sohani 🥺"; // মনমরা ফেস
+                    crySound.pause(); crySound.currentTime = 0;
+                    happySound.pause(); happySound.currentTime = 0;
+                }
+                
+                nameLabel.style.left = this.x + "px";
+                nameLabel.style.top = (this.y - 90) + "px";
+            }
+
+            draw() {
+                ctx.save();
+                let jumpOffset = this.isHappy ? Math.sin(this.jumpFrame) * 15 : 0; // লাফানোর প্রভাব
+                ctx.translate(this.x, this.y + jumpOffset);
+
+                // রিয়েলিস্টিক পা (ধাপ)
+                let legY = (mouse.active && !this.isHappy) ? Math.sin(this.walkFrame * 4) * 10 : 0;
+                ctx.strokeStyle = "#333"; ctx.lineWidth = 9; ctx.lineCap = "round";
+                ctx.beginPath(); ctx.moveTo(-10, 20); ctx.lineTo(-10, 50 + legY); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(10, 20); ctx.lineTo(10, 50 - legY); ctx.stroke();
+
+                // বডি (টি-শার্ট)
+                ctx.fillStyle = "#1a237e";
+                ctx.fillRect(-18, -30, 36, 50);
+
+                // মাথা (মায়াবী ফেস)
+                ctx.fillStyle = "#ffdbac";
+                ctx.beginPath(); ctx.arc(0, -55, 23, 0, Math.PI * 2); ctx.fill();
+
+                if (this.isHappy) {
+                    // খুশি ফেস (😊)
+                    ctx.fillStyle = "#000";
+                    ctx.beginPath(); ctx.arc(-8, -58, 2.5, 0, Math.PI * 2); ctx.fill();
+                    ctx.beginPath(); ctx.arc(8, -58, 2.5, 0, Math.PI * 2); ctx.fill();
+                    ctx.strokeStyle = "red"; ctx.lineWidth = 2.5;
+                    ctx.beginPath(); ctx.arc(0, -48, 9, 0, Math.PI); ctx.stroke();
+                } else {
+                    // মনমরা ফেস (🥺) (যখন স্থির)
+                    if (!mouse.active) {
+                        ctx.fillStyle = "#333";
+                        ctx.beginPath(); ctx.arc(-9, -56, 4, 0, Math.PI * 2); ctx.fill();
+                        ctx.beginPath(); ctx.arc(9, -56, 4, 0, Math.PI * 2); ctx.fill();
+                        ctx.fillStyle = "white";
+                        ctx.beginPath(); ctx.arc(-10, -57, 1.5, 0, Math.PI * 2); ctx.fill();
+                        ctx.beginPath(); ctx.arc(8, -57, 1.5, 0, Math.PI * 2); ctx.fill();
+                        ctx.strokeStyle = "#555"; ctx.lineWidth = 2;
+                        ctx.beginPath(); ctx.arc(0, -38, 6, Math.PI * 1.2, Math.PI * 1.8); ctx.stroke();
+                        ctx.beginPath(); ctx.arc(-10, -65, 5, Math.PI * 1.2, Math.PI * 1.8); ctx.stroke();
+                        ctx.beginPath(); ctx.arc(10, -65, 5, Math.PI * 1.2, Math.PI * 1.8); ctx.stroke();
+                    } else {
+                    // কান্নার ফেস (😭) (যখন দৌড়াচ্ছে)
+                        ctx.strokeStyle = "#333"; ctx.lineWidth = 2;
+                        // চোখ
+                        ctx.beginPath(); ctx.moveTo(-12, -60); ctx.lineTo(-5, -55); ctx.stroke();
+                        ctx.beginPath(); ctx.moveTo(12, -60); ctx.lineTo(5, -55); ctx.stroke();
+                        // মুখ
+                        ctx.beginPath(); ctx.arc(0, -42, 5, Math.PI, 0); ctx.stroke();
+                    }
+                }
+
+                ctx.restore();
+            }
+        }
+
+        const asik = new Asik();
+
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            tears.forEach((p, i) => { p.update(); p.draw(); if(p.alpha<=0) tears.splice(i,1); });
+            floatingMessages.forEach((msg, i) => { msg.update(); msg.draw(); if(msg.alpha<=0) floatingMessages.splice(i,1); });
+            hearts.forEach((h, i) => { h.update(); h.draw(); if(h.alpha<=0) hearts.splice(i,1); });
+
+            asik.update();
+            asik.draw();
+            requestAnimationFrame(animate);
+        }
+        animate();
+
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+        });
+    </script>
+</body>
+</html>
